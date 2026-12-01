@@ -2222,7 +2222,7 @@
     <div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:16px;margin-bottom:24px;">
       <div class="section-title" style="margin:0 0 8px;border:none;padding:0;">Lista Completa</div>
       <p style="color:var(--gray);font-size:13.5px;margin-bottom:14px;max-width:640px;">
-        Baixa de uma vez todos os inscritos do <strong style="color:var(--gold-light);">Sonhando Alto</strong> e da <strong style="color:var(--gold-light);">Férias Universitária</strong>, com todos os status, incluindo os líderes dos dois projetos em destaque.
+        Baixa de uma vez os inscritos <strong style="color:var(--success);">confirmados</strong> do <strong style="color:var(--gold-light);">Sonhando Alto</strong> e da <strong style="color:var(--gold-light);">Férias Universitária</strong>, incluindo os líderes dos dois projetos em destaque.
       </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button class="btn small secondary" id="btnExportExcelCompleta">Exportar Excel</button>
@@ -4081,14 +4081,15 @@ async function gerarPdfFerias(){
 document.getElementById('btnExportPdfFerias')?.addEventListener('click', gerarPdfFerias);
 
 /* =========================================================
-   LISTA COMPLETA — líderes + inscritos do Sonhando Alto E da
-   Férias Universitária juntos, num único Excel ou PDF.
+   LISTA COMPLETA — líderes + inscritos CONFIRMADOS do Sonhando Alto
+   e da Férias Universitária juntos, num único Excel ou PDF.
+   (líderes sempre entram; inscritos só se status === 'Confirmado')
 ========================================================= */
 function getListaCompleta(){
   const lideresSa = allLideres.map(l => ({ ...l, projeto: 'Sonhando Alto', status: 'Líder' }));
   const lideresFerias = allLideresFerias.map(l => ({ ...l, projeto: 'Férias Universitária', status: 'Líder' }));
-  const regsSa = allRegs.map(r => ({ ...r, projeto: 'Sonhando Alto' }));
-  const regsFerias = allFerias.map(r => ({ ...r, projeto: 'Férias Universitária' }));
+  const regsSa = allRegs.filter(r => r.status === 'Confirmado').map(r => ({ ...r, projeto: 'Sonhando Alto' }));
+  const regsFerias = allFerias.filter(r => r.status === 'Confirmado').map(r => ({ ...r, projeto: 'Férias Universitária' }));
   return [...lideresSa, ...lideresFerias, ...regsSa, ...regsFerias];
 }
 
@@ -4122,13 +4123,14 @@ async function gerarPdfCompleta(){
 
     const unified = getListaCompleta();
     const totalLideres = allLideres.length + allLideresFerias.length;
-    const totalInscritos = allRegs.length + allFerias.length;
+    const totalConfirmados = allRegs.filter(r => r.status === 'Confirmado').length
+      + allFerias.filter(r => r.status === 'Confirmado').length;
 
     doc.setFontSize(16);
     doc.text('Sonhando Alto — Lista Completa', 14, 18);
     doc.setFontSize(10);
     doc.setTextColor(120);
-    doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} · ${totalLideres} líder(es) + ${totalInscritos} inscrito(s)`, 14, 24);
+    doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} · ${totalLideres} líder(es) + ${totalConfirmados} confirmado(s)`, 14, 24);
     doc.setTextColor(0);
 
     const linhas = unified.map(r => [
