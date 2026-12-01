@@ -2219,6 +2219,17 @@
       <canvas id="graficoCliquesDiarios" height="90"></canvas>
     </div>
 
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:16px;margin-bottom:24px;">
+      <div class="section-title" style="margin:0 0 8px;border:none;padding:0;">Lista Completa</div>
+      <p style="color:var(--gray);font-size:13.5px;margin-bottom:14px;max-width:640px;">
+        Baixa de uma vez todos os inscritos do <strong style="color:var(--gold-light);">Sonhando Alto</strong> e da <strong style="color:var(--gold-light);">Férias Universitária</strong>, com todos os status, incluindo os líderes dos dois projetos em destaque.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn small secondary" id="btnExportExcelCompleta">Exportar Excel</button>
+        <button class="btn small secondary" id="btnExportPdfCompleta">📄 Baixar PDF</button>
+      </div>
+    </div>
+
     <div class="admin-tabs">
       <button class="tab-btn active" data-tab="tabInscritos">Inscritos</button>
       <button class="tab-btn" data-tab="tabResgatar">A Resgatar</button>
@@ -4068,6 +4079,83 @@ async function gerarPdfFerias(){
   if(btn){ btn.disabled = false; btn.textContent = '📄 Baixar PDF'; }
 }
 document.getElementById('btnExportPdfFerias')?.addEventListener('click', gerarPdfFerias);
+
+/* =========================================================
+   LISTA COMPLETA — líderes + inscritos do Sonhando Alto E da
+   Férias Universitária juntos, num único Excel ou PDF.
+========================================================= */
+function getListaCompleta(){
+  const lideresSa = allLideres.map(l => ({ ...l, projeto: 'Sonhando Alto', status: 'Líder' }));
+  const lideresFerias = allLideresFerias.map(l => ({ ...l, projeto: 'Férias Universitária', status: 'Líder' }));
+  const regsSa = allRegs.map(r => ({ ...r, projeto: 'Sonhando Alto' }));
+  const regsFerias = allFerias.map(r => ({ ...r, projeto: 'Férias Universitária' }));
+  return [...lideresSa, ...lideresFerias, ...regsSa, ...regsFerias];
+}
+
+document.getElementById('btnExportExcelCompleta')?.addEventListener('click', () => {
+  const unified = getListaCompleta();
+  const data = unified.map(r => ({
+    Projeto: r.projeto,
+    Nome: r.nome, 'Data de nascimento': r.nascimento, Idade: r.idade, CPF: r.cpf, RG: r.rg,
+    'Estado civil': r.estadoCivil, Escolaridade: r.escolaridade, Email: r.email,
+    WhatsApp: r.whatsapp, CEP: r.cep, Cidade: r.cidade, Endereço: r.endereco, Bairro: r.bairro,
+    'Nome do pai': r.nomePai, 'Nome da mãe': r.nomeMae, 'Tamanho camisa': r.camisa,
+    Status: r.status, Observação: r.observacao || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Lista Completa');
+  XLSX.writeFile(wb, `sonhando-alto-lista-completa-${new Date().toISOString().slice(0,10)}.xlsx`);
+});
+
+/* PDF com nome abreviado (mesmo padrão dos outros PDFs do painel) —
+   líderes aparecem em negrito, como destaque pedido. */
+async function gerarPdfCompleta(){
+  const btn = document.getElementById('btnExportPdfCompleta');
+  if(btn){ btn.disabled = true; btn.textContent = 'Gerando PDF...'; }
+  try {
+    await carregarScriptAdmin('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await carregarScriptAdmin('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const unified = getListaCompleta();
+    const totalLideres = allLideres.length + allLideresFerias.length;
+    const totalInscritos = allRegs.length + allFerias.length;
+
+    doc.setFontSize(16);
+    doc.text('Sonhando Alto — Lista Completa', 14, 18);
+    doc.setFontSize(10);
+    doc.setTextColor(120);
+    doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} · ${totalLideres} líder(es) + ${totalInscritos} inscrito(s)`, 14, 24);
+    doc.setTextColor(0);
+
+    const linhas = unified.map(r => [
+      r.projeto, abreviarNome(r.nome), r.whatsapp || '—', r.cidade || '—', r.status || 'Inscrito'
+    ]);
+
+    doc.autoTable({
+      startY: 30,
+      head: [['Projeto', 'Nome', 'WhatsApp', 'Cidade', 'Status']],
+      body: linhas,
+      theme: 'grid',
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [242, 183, 5], textColor: [30, 20, 0] },
+      didParseCell: (data) => {
+        if(data.section === 'body' && data.row.raw[4] === 'Líder'){
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+    });
+
+    doc.save(`sonhando-alto-lista-completa-${new Date().toISOString().slice(0, 10)}.pdf`);
+  } catch(err){
+    alert('Erro ao gerar PDF: ' + err.message);
+  }
+  if(btn){ btn.disabled = false; btn.textContent = '📄 Baixar PDF'; }
+}
+document.getElementById('btnExportPdfCompleta')?.addEventListener('click', gerarPdfCompleta);
 
 /* =========================================================
    ABA: CADASTRAR PARTICIPANTE (admin cadastra manualmente)
