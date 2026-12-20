@@ -5007,7 +5007,7 @@ function configurarCarrossel(prefix){
 }
 
 function initGaleria(config){
-  const { collectionName, prefix, publicSectionId, publicGridId, destaque } = config;
+  const { collectionName, prefix, publicSectionId, publicGridId, destaque, outroCollectionName, outroBtnLabel, outroConfirmLabel } = config;
   let editingId = null;
   let items = [];
   let posX = 50, posY = 50, zoom = 1;
@@ -5225,6 +5225,26 @@ function initGaleria(config){
     }
   };
 
+  /* Move a mesma foto (e os demais dados) para a outra galeria —
+     usado para passar alguém de "jovens estudando" para "formados", ou vice-versa,
+     sem precisar reenviar a foto e o enquadramento do zero. */
+  if(outroCollectionName){
+    window['moverGaleria_' + prefix] = async function(id){
+      const item = items.find(x => x.id === id);
+      if(!item) return;
+      if(!confirm(`Mover ${item.nome || 'esta foto'} para a ${outroConfirmLabel}?`)) return;
+      try {
+        const { id: _id, ordem: _ordem, criadoEm: _criadoEm, ...dados } = item;
+        dados.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+        await db.collection(outroCollectionName).add(dados);
+        await db.collection(collectionName).doc(id).delete();
+        if(editingId === id) limparForm();
+      } catch(err){
+        alert('Erro ao mover: ' + err.message);
+      }
+    };
+  }
+
   function markupFoto(it, alt){
     if(it.foto && it.fotoW && it.fotoH){
       return `<div class="foto-enquadrada" data-fotow="${it.fotoW}" data-fotoh="${it.fotoH}" data-zoom="${it.zoom ?? 1}" data-posx="${it.posX ?? 50}" data-posy="${it.posY ?? 50}" style="background-image:url('${it.foto}');" title="${alt}"></div>`;
@@ -5249,6 +5269,7 @@ function initGaleria(config){
         <div class="info">${[it.curso, it.cidade, it.distrito].filter(Boolean).join(' · ') || '—'}</div>
         <div class="acoes">
           <button class="btn small secondary" onclick="editarGaleria_${prefix}('${it.id}')">Editar</button>
+          ${outroCollectionName ? `<button class="btn small secondary" onclick="moverGaleria_${prefix}('${it.id}')">${outroBtnLabel}</button>` : ''}
           <button class="btn small danger" onclick="excluirGaleria_${prefix}('${it.id}')">Excluir</button>
         </div>
       </div>
@@ -5311,7 +5332,10 @@ initGaleria({
   prefix: 'ge',
   publicSectionId: 'secaoEstudantesPublic',
   publicGridId: 'galeriaEstudantesPublicGrid',
-  destaque: false
+  destaque: false,
+  outroCollectionName: FORMADOS_COLLECTION,
+  outroBtnLabel: 'Mover para Formados',
+  outroConfirmLabel: 'Galeria de Formados'
 });
 configurarCarrossel('ge');
 
@@ -5320,7 +5344,10 @@ initGaleria({
   prefix: 'gf',
   publicSectionId: 'secaoFormadosPublic',
   publicGridId: 'galeriaFormadosPublicGrid',
-  destaque: true
+  destaque: true,
+  outroCollectionName: ESTUDANTES_COLLECTION,
+  outroBtnLabel: 'Mover para Jovens Estudando',
+  outroConfirmLabel: 'galeria de Jovens Estudando'
 });
 configurarCarrossel('gf');
 
