@@ -230,7 +230,7 @@
     box-decoration-break:clone;
     -webkit-box-decoration-break:clone;
   }
-  .projeto-opcao{
+  .projeto-opcao, .missao-opcao{
     display:flex;flex-direction:column;gap:5px;
     text-align:left;
     background:linear-gradient(160deg, rgba(255,255,255,.05), var(--card) 55%);
@@ -242,11 +242,11 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 18px 36px -18px rgba(0,0,0,.6);
     transition:transform .3s cubic-bezier(.19,1,.22,1), box-shadow .3s ease, background .2s ease;
   }
-  .projeto-opcao:hover{
+  .projeto-opcao:hover, .missao-opcao:hover{
     transform:translateY(-4px);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 26px 50px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(255,216,115,.16);
   }
-  .projeto-opcao.selecionado{
+  .projeto-opcao.selecionado, .missao-opcao.selecionado{
     background:linear-gradient(150deg, rgba(230,180,90,.24), var(--card) 65%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 2px var(--gold-light), 0 0 40px rgba(242,183,5,.2);
   }
@@ -1931,6 +1931,23 @@
           </select>
           <div class="err-msg">Selecione uma das opções acima.</div>
         </div>
+
+        <!-- Só aparece quando "Sonhando Alto" é escolhido: qual missão/edição
+             a pessoa vai integrar. Hoje só tem Teresina · Março de 2027. -->
+        <div class="field hidden" data-field="missao" id="f_missaoWrap" style="margin-top:22px;">
+          <div class="pergunta-projeto-titulo" style="font-size:17px;">Qual <span class="grad-text">missão</span> está disponível?</div>
+          <div class="projeto-opcoes">
+            <button type="button" class="missao-opcao" data-valor="Teresina - Março de 2027">
+              <span class="projeto-opcao-titulo">Teresina · Março de 2027</span>
+              <span class="projeto-opcao-desc">Inscrições abertas até 31/03/2027</span>
+            </button>
+          </div>
+          <select id="f_missao" style="display:none;">
+            <option value="">Selecione</option>
+            <option>Teresina - Março de 2027</option>
+          </select>
+          <div class="err-msg">Selecione a missão disponível.</div>
+        </div>
       </div>
 
       <div class="form-step" data-step="2">
@@ -2237,6 +2254,7 @@
       <button class="tab-btn" data-tab="tabCadastroLider">Cadastrar líder</button>
       <button class="tab-btn" data-tab="tabCadastroLiderFerias">Cadastrar líder (Férias)</button>
       <button class="tab-btn" data-tab="tabFerias">Férias Universitária</button>
+      <button class="tab-btn" data-tab="tabMissaoTM">Sonhando Alto · Teresina Março</button>
       <button class="tab-btn" data-tab="tabDistritos">Distritos</button>
       <button class="tab-btn" data-tab="tabGaleria">Galeria de Fotos</button>
     </div>
@@ -2385,6 +2403,49 @@
             </tr>
           </thead>
           <tbody id="feriasTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABA: SONHANDO ALTO · MISSÃO TERESINA MARÇO 2027 (nova lista, separada dos
+         inscritos históricos — jovens que escolheram essa missão no formulário público) -->
+    <div id="tabMissaoTM" class="tab-panel hidden">
+      <p style="color:var(--gray);font-size:13.5px;margin-bottom:16px;max-width:560px;">
+        Jovens que se inscreveram no <strong style="color:var(--gold-light);">Sonhando Alto</strong> escolhendo a missão <strong style="color:var(--gold-light);">Teresina · Março de 2027</strong>. Lista separada dos inscritos anteriores.
+      </p>
+      <div class="stats" id="missaoTMStatsArea"></div>
+
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn small secondary" id="btnExportExcelMissaoTM">Exportar Excel</button>
+        <button class="btn small secondary" id="btnExportPdfMissaoTM">📄 Baixar PDF</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="missaoTMSearchInput" placeholder="Buscar por nome, e-mail, WhatsApp ou cidade...">
+        <select id="missaoTMFilterStatus">
+          <option value="">Todos os status</option>
+          <option>Inscrito</option>
+          <option>Em análise</option>
+          <option>Aprovado</option>
+          <option>Reprovado</option>
+          <option>Confirmado</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>WhatsApp</th>
+              <th>Cidade</th>
+              <th>Idade</th>
+              <th>Escolaridade</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="missaoTMTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -2612,6 +2673,7 @@ const FORMADOS_COLLECTION = "formados_sonhandoalto";
 const CONFIG_COLLECTION = "configuracoes_sonhandoalto";
 const FERIAS_COLLECTION = "inscricoes_feriasuniversitaria";
 const LIDERES_FERIAS_COLLECTION = "lideres_feriasuniversitaria";
+const MISSAO_TERESINA_MARCO_COLLECTION = "inscricoes_sonhandoalto_teresinamarco2027";
 
 /* =========================================================
    E-MAILS AUTORIZADOS A ACESSAR O PAINEL ADMIN
@@ -3084,7 +3146,7 @@ const PASTORES_POR_DISTRITO = {
 };
 
 const FORM_STEPS = [
-  ['projeto'],
+  ['projeto', 'missao'],
   ['nome'],
   ['nascimento', 'estadoCivil'],
   ['cpf', 'rg'],
@@ -3109,6 +3171,30 @@ document.querySelectorAll('.projeto-opcao').forEach(btn => {
     document.querySelectorAll('.projeto-opcao').forEach(b => b.classList.remove('selecionado'));
     btn.classList.add('selecionado');
     const select = document.getElementById('f_projeto');
+    select.value = btn.dataset.valor;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+});
+
+/* Mostra/esconde o seletor de missão só quando "Sonhando Alto" é escolhido */
+document.getElementById('f_projeto')?.addEventListener('change', (e) => {
+  const missaoWrap = document.getElementById('f_missaoWrap');
+  if(!missaoWrap) return;
+  const mostrar = (e.target.value === 'Sonhando Alto');
+  missaoWrap.classList.toggle('hidden', !mostrar);
+  if(!mostrar){
+    document.querySelectorAll('.missao-opcao').forEach(b => b.classList.remove('selecionado'));
+    const selectMissao = document.getElementById('f_missao');
+    if(selectMissao) selectMissao.value = '';
+  }
+});
+
+/* Botões de escolha da missão (ex.: Teresina · Março de 2027) */
+document.querySelectorAll('.missao-opcao').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.missao-opcao').forEach(b => b.classList.remove('selecionado'));
+    btn.classList.add('selecionado');
+    const select = document.getElementById('f_missao');
     select.value = btn.dataset.valor;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -3145,7 +3231,11 @@ function validarStepInscricao(n){
   const vals = coletarDados('f');
   const checks = validarDados(vals).filter(([nome]) => camposDoStep.includes(nome));
   if(camposDoStep.includes('projeto')){
-    checks.push(['projeto', !!document.getElementById('f_projeto')?.value]);
+    const projetoVal = document.getElementById('f_projeto')?.value;
+    checks.push(['projeto', !!projetoVal]);
+    if(projetoVal === 'Sonhando Alto'){
+      checks.push(['missao', !!document.getElementById('f_missao')?.value]);
+    }
   }
   if(camposDoStep.includes('consentimentoLgpd')){
     checks.push(['consentimentoLgpd', !!document.getElementById('f_consentimentoLgpd')?.checked]);
@@ -3202,9 +3292,13 @@ if(inscricaoForm){
     e.preventDefault();
     const vals = coletarDados('f');
     const projeto = document.getElementById('f_projeto').value;
+    const missao = document.getElementById('f_missao')?.value || '';
     const consentimentoOk = !!document.getElementById('f_consentimentoLgpd')?.checked;
     const checks = validarDados(vals);
     checks.push(['projeto', !!projeto]);
+    if(projeto === 'Sonhando Alto'){
+      checks.push(['missao', !!missao]);
+    }
     checks.push(['consentimentoLgpd', consentimentoOk]);
     let valid = true;
     checks.forEach(([name, ok]) => { showFieldError('inscricaoForm', name, !ok); if(!ok) valid = false; });
@@ -3227,13 +3321,19 @@ if(inscricaoForm){
     btn.disabled = true;
     btn.textContent = 'Enviando...';
 
-    /* de acordo com o projeto escolhido, os dados vão para uma coleção diferente
-       (área diferente no painel admin) */
-    const colecaoDestino = (projeto === 'Férias Universitária') ? FERIAS_COLLECTION : COLLECTION;
+    /* de acordo com o projeto (e, no caso do Sonhando Alto, a missão) escolhidos,
+       os dados vão para uma coleção diferente (área diferente no painel admin) */
+    let colecaoDestino = COLLECTION;
+    if(projeto === 'Férias Universitária'){
+      colecaoDestino = FERIAS_COLLECTION;
+    } else if(projeto === 'Sonhando Alto' && missao === 'Teresina - Março de 2027'){
+      colecaoDestino = MISSAO_TERESINA_MARCO_COLLECTION;
+    }
 
     try {
       await db.collection(colecaoDestino).add({
         ...vals,
+        ...(missao ? { missao } : {}),
         idade: calcIdade(vals.nascimento),
         status: 'Inscrito',
         consentimentoLgpd: true,
@@ -3282,6 +3382,8 @@ let allFerias = [];
 let unsubscribeFerias = null;
 let allLideresFerias = [];
 let unsubscribeLideresFerias = null;
+let allMissaoTM = [];
+let unsubscribeMissaoTM = null;
 let camposCadastroInicializados = false;
 
 function inicializarAbasCadastro(){
@@ -3349,6 +3451,15 @@ function showAdminPanel(){
       renderFeriasView();
     }, err => {
       document.getElementById('listaLideresFerias').innerHTML = `<div class="msg-banner error">Erro ao carregar líderes: ${err.message}</div>`;
+    });
+
+  if(unsubscribeMissaoTM) unsubscribeMissaoTM();
+  unsubscribeMissaoTM = db.collection(MISSAO_TERESINA_MARCO_COLLECTION).orderBy('criadoEm','desc')
+    .onSnapshot(snap => {
+      allMissaoTM = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderMissaoTMView();
+    }, err => {
+      document.getElementById('missaoTMTableBody').innerHTML = `<tr><td colspan="7">Erro ao carregar: ${err.message}</td></tr>`;
     });
 
   db.collection('stats').doc('visitas').onSnapshot(doc => {
@@ -3748,6 +3859,7 @@ function getCurrentRecord(){
   if(currentTipo === 'lider') return allLideres.find(x => x.id === currentRegId);
   if(currentTipo === 'lider-ferias') return allLideresFerias.find(x => x.id === currentRegId);
   if(currentTipo === 'ferias') return allFerias.find(x => x.id === currentRegId);
+  if(currentTipo === 'missao-tm') return allMissaoTM.find(x => x.id === currentRegId);
   return allRegs.find(x => x.id === currentRegId);
 }
 
@@ -3755,6 +3867,7 @@ function getCurrentCollectionName(){
   if(currentTipo === 'lider') return LIDERES_COLLECTION;
   if(currentTipo === 'lider-ferias') return LIDERES_FERIAS_COLLECTION;
   if(currentTipo === 'ferias') return FERIAS_COLLECTION;
+  if(currentTipo === 'missao-tm') return MISSAO_TERESINA_MARCO_COLLECTION;
   return COLLECTION;
 }
 
@@ -3819,7 +3932,8 @@ window.openModal = function(id, tipo){
   if(!r) return;
 
   document.getElementById('modalTitle').textContent = ehTipoLider(currentTipo) ? 'Detalhes do líder'
-    : (currentTipo === 'ferias' ? 'Detalhes da inscrição (Férias Universitária)' : 'Detalhes da inscrição');
+    : (currentTipo === 'ferias' ? 'Detalhes da inscrição (Férias Universitária)'
+      : (currentTipo === 'missao-tm' ? 'Detalhes da inscrição (Sonhando Alto · Teresina Março)' : 'Detalhes da inscrição'));
   renderModalView(r);
 
   document.getElementById('modalActionsView').classList.remove('hidden');
@@ -3881,7 +3995,7 @@ document.getElementById('btnEnviarConfirmacao').addEventListener('click', () => 
 
 document.getElementById('btnObservacao').addEventListener('click', () => {
   if(!currentRegId || ehTipoLider(currentTipo)) return;
-  window.abrirNota(currentRegId, currentTipo === 'ferias' ? 'ferias' : 'inscrito');
+  window.abrirNota(currentRegId, currentTipo === 'ferias' ? 'ferias' : (currentTipo === 'missao-tm' ? 'missao-tm' : 'inscrito'));
 });
 
 /* ---------- OBSERVAÇÃO SOBRE O CONTATO (inscritos) ---------- */
@@ -3892,10 +4006,11 @@ window.abrirNota = function(id, tipo){
   notaTargetId = id;
   notaTargetTipo = tipo;
   const registro = tipo === 'ferias' ? allFerias.find(x => x.id === id)
-    : allRegs.find(x => x.id === id);
+    : (tipo === 'missao-tm' ? allMissaoTM.find(x => x.id === id)
+    : allRegs.find(x => x.id === id));
   document.getElementById('notaModalTitle').textContent = tipo === 'ferias'
     ? 'Observação sobre o inscrito (Férias Universitária)'
-    : 'Observação sobre o inscrito';
+    : (tipo === 'missao-tm' ? 'Observação sobre o inscrito (Sonhando Alto · Teresina Março)' : 'Observação sobre o inscrito');
   document.getElementById('notaTextarea').value = (registro && registro.observacao) || '';
   document.getElementById('notaModalBg').classList.add('open');
   document.getElementById('notaTextarea').focus();
@@ -3915,7 +4030,7 @@ document.getElementById('btnSalvarNota').addEventListener('click', async () => {
   if(!notaTargetId) return;
   const texto = document.getElementById('notaTextarea').value.trim();
   const collectionName = notaTargetTipo === 'ferias' ? FERIAS_COLLECTION
-    : COLLECTION;
+    : (notaTargetTipo === 'missao-tm' ? MISSAO_TERESINA_MARCO_COLLECTION : COLLECTION);
   try {
     await db.collection(collectionName).doc(notaTargetId).update({ observacao: texto });
     if(notaTargetTipo === 'ferias'){
@@ -3924,6 +4039,15 @@ document.getElementById('btnSalvarNota').addEventListener('click', async () => {
         r.observacao = texto;
         renderFeriasTable();
         if(currentTipo === 'ferias' && currentRegId === notaTargetId){
+          document.getElementById('btnObservacao').textContent = texto ? '📝 Observação ✓' : '📝 Observação';
+        }
+      }
+    } else if(notaTargetTipo === 'missao-tm'){
+      const r = allMissaoTM.find(x => x.id === notaTargetId);
+      if(r){
+        r.observacao = texto;
+        renderMissaoTMTable();
+        if(currentTipo === 'missao-tm' && currentRegId === notaTargetId){
           document.getElementById('btnObservacao').textContent = texto ? '📝 Observação ✓' : '📝 Observação';
         }
       }
@@ -4080,6 +4204,60 @@ async function gerarPdfFerias(){
 }
 document.getElementById('btnExportPdfFerias')?.addEventListener('click', gerarPdfFerias);
 
+/* ---------- EXPORTAÇÃO EXCEL (Sonhando Alto · Teresina Março 2027) ---------- */
+document.getElementById('btnExportExcelMissaoTM')?.addEventListener('click', () => {
+  const data = allMissaoTM.map(r => ({
+    Nome: r.nome, 'Data de nascimento': r.nascimento, Idade: r.idade, CPF: r.cpf, RG: r.rg,
+    'Estado civil': r.estadoCivil, Escolaridade: r.escolaridade, Email: r.email,
+    WhatsApp: r.whatsapp, CEP: r.cep, Cidade: r.cidade, Endereço: r.endereco, Bairro: r.bairro,
+    'Nome do pai': r.nomePai, 'Nome da mãe': r.nomeMae, 'Tamanho camisa': r.camisa,
+    Status: r.status, Observação: r.observacao || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Teresina Março 2027');
+  XLSX.writeFile(wb, `sonhando-alto-teresina-marco-2027-${new Date().toISOString().slice(0,10)}.xlsx`);
+});
+
+/* ---------- EXPORTAÇÃO PDF (Sonhando Alto · Teresina Março 2027) ---------- */
+async function gerarPdfMissaoTM(){
+  const btn = document.getElementById('btnExportPdfMissaoTM');
+  if(btn){ btn.disabled = true; btn.textContent = 'Gerando PDF...'; }
+  try {
+    await carregarScriptAdmin('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await carregarScriptAdmin('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFontSize(16);
+    doc.text('Sonhando Alto — Teresina · Março de 2027', 14, 18);
+    doc.setFontSize(10);
+    doc.setTextColor(120);
+    doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} · ${allMissaoTM.length} inscrito(s)`, 14, 24);
+    doc.setTextColor(0);
+
+    const linhas = allMissaoTM.map(r => [
+      abreviarNome(r.nome), r.whatsapp || '—', r.cidade || '—', r.escolaridade || '—', r.status || 'Inscrito'
+    ]);
+
+    doc.autoTable({
+      startY: 30,
+      head: [['Nome', 'WhatsApp', 'Cidade', 'Escolaridade', 'Status']],
+      body: linhas,
+      theme: 'grid',
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [242, 183, 5], textColor: [30, 20, 0] }
+    });
+
+    doc.save(`sonhando-alto-teresina-marco-2027-${new Date().toISOString().slice(0, 10)}.pdf`);
+  } catch(err){
+    alert('Erro ao gerar PDF: ' + err.message);
+  }
+  if(btn){ btn.disabled = false; btn.textContent = '📄 Baixar PDF'; }
+}
+document.getElementById('btnExportPdfMissaoTM')?.addEventListener('click', gerarPdfMissaoTM);
+
 /* =========================================================
    LISTA COMPLETA — líderes + inscritos CONFIRMADOS do Sonhando Alto
    e da Férias Universitária juntos, num único Excel ou PDF.
@@ -4090,7 +4268,8 @@ function getListaCompleta(){
   const lideresFerias = allLideresFerias.map(l => ({ ...l, projeto: 'Férias Universitária', status: 'Líder' }));
   const regsSa = allRegs.filter(r => r.status === 'Confirmado').map(r => ({ ...r, projeto: 'Sonhando Alto' }));
   const regsFerias = allFerias.filter(r => r.status === 'Confirmado').map(r => ({ ...r, projeto: 'Férias Universitária' }));
-  return [...lideresSa, ...lideresFerias, ...regsSa, ...regsFerias];
+  const regsMissaoTM = allMissaoTM.filter(r => r.status === 'Confirmado').map(r => ({ ...r, projeto: 'Sonhando Alto · Teresina Março 2027' }));
+  return [...lideresSa, ...lideresFerias, ...regsSa, ...regsFerias, ...regsMissaoTM];
 }
 
 document.getElementById('btnExportExcelCompleta')?.addEventListener('click', () => {
@@ -4124,7 +4303,8 @@ async function gerarPdfCompleta(){
     const unified = getListaCompleta();
     const totalLideres = allLideres.length + allLideresFerias.length;
     const totalConfirmados = allRegs.filter(r => r.status === 'Confirmado').length
-      + allFerias.filter(r => r.status === 'Confirmado').length;
+      + allFerias.filter(r => r.status === 'Confirmado').length
+      + allMissaoTM.filter(r => r.status === 'Confirmado').length;
 
     doc.setFontSize(16);
     doc.text('Sonhando Alto — Lista Completa', 14, 18);
@@ -4525,6 +4705,104 @@ window.excluirFerias = async function(id){
   if(!confirm('Tem certeza que deseja excluir este inscrito?')) return;
   try {
     await db.collection(FERIAS_COLLECTION).doc(id).delete();
+  } catch(err){
+    alert('Erro ao excluir: ' + err.message);
+  }
+};
+
+/* ---------- ABA: SONHANDO ALTO · TERESINA MARÇO 2027 (nova missão) ---------- */
+function renderMissaoTMView(){
+  renderMissaoTMStats();
+  renderMissaoTMTable();
+}
+
+function renderMissaoTMStats(){
+  const total = allMissaoTM.length;
+  const byStatus = {};
+  allMissaoTM.forEach(r => byStatus[r.status] = (byStatus[r.status]||0)+1);
+  const statuses = ['Inscrito','Em análise','Aprovado','Reprovado','Confirmado'];
+  let html = `<div class="stat-card"><div class="num">${total}</div><div class="lbl">Total de inscritos</div></div>`;
+  statuses.forEach(s => {
+    html += `<div class="stat-card"><div class="num">${byStatus[s]||0}</div><div class="lbl">${s}</div></div>`;
+  });
+  document.getElementById('missaoTMStatsArea').innerHTML = html;
+}
+
+function renderMissaoTMTable(){
+  const searchEl = document.getElementById('missaoTMSearchInput');
+  const statusEl = document.getElementById('missaoTMFilterStatus');
+  if(!searchEl || !statusEl) return;
+  const search = searchEl.value.toLowerCase();
+  const fStatus = statusEl.value;
+
+  let filtered = allMissaoTM.filter(r => {
+    if(fStatus && r.status !== fStatus) return false;
+    if(search){
+      const hay = `${r.nome||''} ${r.email||''} ${r.whatsapp||''} ${r.cidade||''}`.toLowerCase();
+      if(!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('missaoTMTableBody');
+  if(filtered.length === 0){
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--gray);text-align:center;padding:24px;">Nenhum inscrito encontrado.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td>${r.nome||''}</td>
+      <td>${r.whatsapp||''}</td>
+      <td>${r.cidade||''}</td>
+      <td>${r.idade ?? '—'}</td>
+      <td>${r.escolaridade||'—'}</td>
+      <td>
+        <select class="js-status-missaotm" data-id="${r.id}" style="background:var(--card);border:1px solid #2c2c30;color:var(--white);padding:5px 8px;border-radius:6px;font-size:12.5px;">
+          <option ${r.status==='Inscrito'?'selected':''}>Inscrito</option>
+          <option ${r.status==='Em análise'?'selected':''}>Em análise</option>
+          <option ${r.status==='Aprovado'?'selected':''}>Aprovado</option>
+          <option ${r.status==='Reprovado'?'selected':''}>Reprovado</option>
+          <option ${r.status==='Confirmado'?'selected':''}>Confirmado</option>
+        </select>
+        <button class="btn small secondary js-nota-missaotm" data-id="${r.id}" style="margin-top:6px;">📝 Observação${r.observacao ? ' ✓' : ''}</button>
+      </td>
+      <td>
+        <button class="btn small secondary js-ver-missaotm" data-id="${r.id}" style="margin-bottom:6px;">Ver / Editar</button>
+        <button class="btn small danger js-excluir-missaotm" data-id="${r.id}">Excluir</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('missaoTMTableBody')?.addEventListener('click', e => {
+  const verBtn = e.target.closest('.js-ver-missaotm');
+  if(verBtn){ openModal(verBtn.dataset.id, 'missao-tm'); return; }
+  const notaBtn = e.target.closest('.js-nota-missaotm');
+  if(notaBtn){ abrirNota(notaBtn.dataset.id, 'missao-tm'); return; }
+  const excluirBtn = e.target.closest('.js-excluir-missaotm');
+  if(excluirBtn) excluirMissaoTM(excluirBtn.dataset.id);
+});
+document.getElementById('missaoTMTableBody')?.addEventListener('change', e => {
+  const sel = e.target.closest('.js-status-missaotm');
+  if(sel) atualizarStatusMissaoTM(sel.dataset.id, sel.value);
+});
+
+document.getElementById('missaoTMSearchInput')?.addEventListener('input', renderMissaoTMTable);
+document.getElementById('missaoTMFilterStatus')?.addEventListener('change', renderMissaoTMTable);
+
+window.atualizarStatusMissaoTM = async function(id, novoStatus){
+  try {
+    await db.collection(MISSAO_TERESINA_MARCO_COLLECTION).doc(id).update({ status: novoStatus });
+  } catch(err){
+    alert('Erro ao atualizar status: ' + err.message);
+  }
+};
+
+window.excluirMissaoTM = async function(id){
+  if(!confirm('Tem certeza que deseja excluir este inscrito?')) return;
+  try {
+    await db.collection(MISSAO_TERESINA_MARCO_COLLECTION).doc(id).delete();
   } catch(err){
     alert('Erro ao excluir: ' + err.message);
   }
